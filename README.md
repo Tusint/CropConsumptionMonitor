@@ -1,0 +1,2 @@
+# CropConsumptionMonitor
+一款能够监测植物所需材料的总量的mod
