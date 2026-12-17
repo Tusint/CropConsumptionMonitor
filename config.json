@@ -1,0 +1,16 @@
+{
+  "Description": "Crop Consumption Monitor 配置：ToggleKey 为开关面板快捷键（如 F8），FontSize 为界面字号（默认 18，范围 10~36，面板顶部也可实时 A-/A+ 调节），BackgroundOpacity 为面板背景不透明度（0.3~1.0），RefreshIntervalSeconds 为自动刷新间隔（秒），IncludeWiltingInDefaultView 控制默认按理论满载(true)还是当前实耗(false)计算剩余周期，IncludeUnreachableInventory 控制库存是否计入暂不可达物资。",
+  "ToggleKey": "F8",
+  "FontSize": 18,
+  "BackgroundOpacity": 0.94,
+  "RefreshIntervalSeconds": 1.5,
+  "IncludeWiltingInDefaultView": true,
+  "IncludeUnreachableInventory": false,
+  "WarningCyclesThreshold": 10.0,
+  "CriticalCyclesThreshold": 3.0,
+  "ShowCropBreakdownByDefault": true,
+  "WindowX": 60.0,
+  "WindowY": 100.0,
+  "WindowWidth": 900.0,
+  "WindowHeight": 680.0
+}
