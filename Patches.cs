@@ -20,5 +20,85 @@ namespace CropConsumptionMonitor
                 }
             }
         }
+
+        private static bool IsPointerOrScrollAction(KButtonEvent e)
+        {
+            return e.IsAction(Action.MouseLeft)
+                || e.IsAction(Action.ShiftMouseLeft)
+                || e.IsAction(Action.MouseRight)
+                || e.IsAction(Action.MouseMiddle)
+                || e.IsAction(Action.ZoomIn)
+                || e.IsAction(Action.ZoomOut);
+        }
+
+        [HarmonyPatch(typeof(PlayerController), "OnKeyDown")]
+        public static class PlayerController_OnKeyDown_Patch
+        {
+            public static bool Prefix(KButtonEvent e)
+            {
+                if (e == null)
+                    return true;
+
+                if (CropConsumptionUI.IsBindingKey ||
+                    (CropConsumptionUI.ShouldBlockPointer && IsPointerOrScrollAction(e)))
+                {
+                    e.Consumed = true;
+                    return false;
+                }
+
+                return true;
+            }
+        }
+
+        [HarmonyPatch(typeof(PlayerController), "UpdateHover")]
+        public static class PlayerController_UpdateHover_Patch
+        {
+            public static bool Prefix(InterfaceTool ___activeTool)
+            {
+                if (CropConsumptionUI.ShouldBlockPointer)
+                {
+                    if (___activeTool != null)
+                        ___activeTool.OnFocus(false);
+                    return false;
+                }
+
+                return true;
+            }
+        }
+
+        [HarmonyPatch(typeof(InterfaceTool), "ShowHoverUI")]
+        public static class InterfaceTool_ShowHoverUI_Patch
+        {
+            public static bool Prefix(ref bool __result)
+            {
+                if (CropConsumptionUI.ShouldBlockPointer)
+                {
+                    __result = false;
+                    return false;
+                }
+
+                return true;
+            }
+        }
+
+        [HarmonyPatch(typeof(CameraController), "OnKeyDown")]
+        public static class CameraController_OnKeyDown_Patch
+        {
+            public static bool Prefix(KButtonEvent e)
+            {
+                if (e == null)
+                    return true;
+
+                if (CropConsumptionUI.IsBindingKey ||
+                    (CropConsumptionUI.ShouldBlockPointer &&
+                     (e.IsAction(Action.ZoomIn) || e.IsAction(Action.ZoomOut) || e.IsAction(Action.MouseMiddle))))
+                {
+                    e.Consumed = true;
+                    return false;
+                }
+
+                return true;
+            }
+        }
     }
 }

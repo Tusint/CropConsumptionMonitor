@@ -71,6 +71,7 @@ namespace CropConsumptionMonitor
     public static class ConfigManager
     {
         public static ModConfig Config { get; private set; } = new ModConfig();
+        public static string ConfigPath { get; private set; }
         public static KeyCode ToggleKeyCode { get; private set; } = KeyCode.F8;
 
         public static void LoadConfig()
@@ -79,11 +80,11 @@ namespace CropConsumptionMonitor
             {
                 string dllPath = Assembly.GetExecutingAssembly().Location;
                 string modFolder = Path.GetDirectoryName(dllPath);
-                string configPath = Path.Combine(modFolder, "config.json");
+                ConfigPath = Path.Combine(modFolder, "config.json");
 
-                if (File.Exists(configPath))
+                if (File.Exists(ConfigPath))
                 {
-                    string json = File.ReadAllText(configPath, Encoding.UTF8);
+                    string json = File.ReadAllText(ConfigPath, Encoding.UTF8);
                     ModConfig loaded = JsonConvert.DeserializeObject<ModConfig>(json);
                     if (loaded != null)
                     {
@@ -99,7 +100,10 @@ namespace CropConsumptionMonitor
                 else
                 {
                     Config = new ModConfig();
-                    SaveDefaultConfig(configPath);
+                    if (WriteConfigToDisk(ConfigPath, out _))
+                    {
+                        Debug.Log($"[CropConsumptionMonitor] 已自动生成默认配置文件: {ConfigPath}");
+                    }
                 }
             }
             catch (Exception ex)
@@ -111,17 +115,53 @@ namespace CropConsumptionMonitor
             SanitizeConfig();
         }
 
-        private static void SaveDefaultConfig(string configPath)
+        /// <summary>
+        /// 自动保存 UI 偏好（如窗口尺寸、快捷键）到 config.json。
+        /// </summary>
+        public static bool SaveUiPreferences(out string errorMessage)
         {
+            errorMessage = null;
+
+            if (Config == null)
+                Config = new ModConfig();
+
+            if (string.IsNullOrEmpty(ConfigPath))
+            {
+                string dllPath = Assembly.GetExecutingAssembly().Location;
+                string modFolder = Path.GetDirectoryName(dllPath);
+                ConfigPath = Path.Combine(modFolder, "config.json");
+            }
+
+            SanitizeConfig();
+
+            if (!WriteConfigToDisk(ConfigPath, out errorMessage))
+                return false;
+
+            Debug.Log($"[CropConsumptionMonitor] 已自动保存 UI 偏好（ToggleKey={Config.ToggleKey}, Size={Config.WindowWidth:0}x{Config.WindowHeight:0}）。");
+            return true;
+        }
+
+        public static bool SetToggleKey(KeyCode key, out string errorMessage)
+        {
+            Config.ToggleKey = key.ToString();
+            ToggleKeyCode = key;
+            return SaveUiPreferences(out errorMessage);
+        }
+
+        private static bool WriteConfigToDisk(string configPath, out string errorMessage)
+        {
+            errorMessage = null;
             try
             {
                 string json = JsonConvert.SerializeObject(Config, Formatting.Indented);
                 File.WriteAllText(configPath, json, new UTF8Encoding(false));
-                Debug.Log($"[CropConsumptionMonitor] 已自动生成默认配置文件: {configPath}");
+                return true;
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[CropConsumptionMonitor] 生成默认配置文件失败: {ex.Message}");
+                errorMessage = ex.Message;
+                Debug.LogError($"[CropConsumptionMonitor] 写入配置文件失败: {ex.Message}");
+                return false;
             }
         }
 
@@ -133,11 +173,11 @@ namespace CropConsumptionMonitor
             Config.FontSize = Mathf.Clamp(Config.FontSize, 10, 36);
             Config.BackgroundOpacity = Mathf.Clamp(Config.BackgroundOpacity, 0.3f, 1.0f);
 
-            if (Config.WindowWidth < 500f)
-                Config.WindowWidth = 500f;
+            if (Config.WindowWidth < 620f)
+                Config.WindowWidth = 620f;
 
-            if (Config.WindowHeight < 320f)
-                Config.WindowHeight = 320f;
+            if (Config.WindowHeight < 340f)
+                Config.WindowHeight = 340f;
 
             if (!string.IsNullOrEmpty(Config.ToggleKey) &&
                 Enum.TryParse(Config.ToggleKey.Trim(), true, out KeyCode parsed))
